@@ -1,4 +1,4 @@
-import type { Elements, Register } from 'claude-code'
+import type { Elements, EngineInterface, Register } from 'claude-code'
 
 // 颜色一律用主题里的名字，不写死色值，这样深浅色切换时跟着变。
 // 图标与箭头来自 Nerd Font。
@@ -64,7 +64,38 @@ const MODES = {
   responding: { icon: '\u{f0369}', text: '回复', color: 'success' },
 } as const
 
+const APPEARANCE_CHECK_MS = 30_000
+const FOLLOW_SYSTEM = 'cc-themes-catppuccin'
+
+/**
+ * 「跟随系统」是用户主题目录里的一个文件，内容是与系统外观对应的那套配色：
+ * Claude Code 监视那个目录，文件一变，开着的会话就跟着换色；插件自带的主题文件改了则要重启才生效。
+ */
+async function followSystem($: EngineInterface) {
+  const config = (await $.env.get('CLAUDE_CONFIG_DIR')) ?? `${await $.env.get('HOME')}/.claude`
+  const target = `${config}/themes/${FOLLOW_SYSTEM}.json`
+  const current = await $.fs.read(target).catch(() => undefined)
+  // 文件还没有时先写一份，/theme 里才选得到；有了之后，只在选中它时才往下查
+  if (current !== undefined && (await $.settings.read({ key: 'theme' })) !== `custom:${FOLLOW_SYSTEM}`) return
+  // 浅色模式下没有这个键，stdout 是空的
+  const { stdout } = await $.process.run(['/usr/bin/defaults', 'read', '-g', 'AppleInterfaceStyle'])
+  const flavor = stdout.trim() === 'Dark' ? 'mocha' : 'latte'
+  const colors = JSON.parse(await $.fs.read(`${$.plugin.root}/themes/catppuccin-${flavor}.json`))
+  const wanted = `${JSON.stringify({ ...colors, name: 'Catppuccin（跟随系统）' }, null, 2)}\n`
+  if (current !== wanted) await $.fs.write(target, wanted)
+}
+
 export const register: Register = on => {
+  on('session.start', async ($, e, next) => {
+    if (e.surface === 'terminal') {
+      const check = () => followSystem($).catch(error => $.ui.log(`没能跟随系统外观：${error}`, { to: 'debug' }))
+      await check()
+      $.clock.every(APPEARANCE_CHECK_MS, check)
+    }
+
+    return next(e)
+  })
+
   on('ui.render', { component: 'Welcome' }, async ($, e) => {
     const { Box, Text } = $.ui.resolve(e)
     const { version, model, plan, cwd, agent } = e.props
