@@ -1,0 +1,4 @@
+.DS_Store
+# claude plugin validate / test 生成的类型文件
+.claude-plugin/types/
+tsconfig.json

@@ -1,0 +1,11 @@
+{
+  "name": "cc-themes",
+  "description": "Claude Code 终端主题合集",
+  "owner": { "name": "LightYourJourney" },
+  "plugins": [
+    {
+      "name": "cc-themes",
+      "source": "./cc-themes"
+    }
+  ]
+}

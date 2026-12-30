@@ -1,0 +1,8 @@
+{
+  "name": "cc-themes",
+  "version": "0.1.0",
+  "description": "Claude Code 终端主题：Catppuccin 配色，以及跟随主题变色的 Powerline 欢迎区、加载行与回合耗时",
+  "author": { "name": "LightYourJourney" },
+  "repository": "https://github.com/LightYourJourney/cc-themes",
+  "license": "MIT"
+}
